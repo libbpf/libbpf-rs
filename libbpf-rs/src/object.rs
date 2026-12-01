@@ -110,6 +110,7 @@ pub struct ObjectBuilder {
     name: Option<CString>,
     pin_root_path: Option<CString>,
     btf_custom_path: Option<CString>,
+    bpf_token_path: Option<CString>,
 
     opts: OnceCell<libbpf_sys::bpf_object_open_opts>,
 }
@@ -120,6 +121,7 @@ impl Default for ObjectBuilder {
             name: None,
             pin_root_path: None,
             btf_custom_path: None,
+            bpf_token_path: None,
             opts: OnceCell::new(),
         }
     }
@@ -131,6 +133,7 @@ impl PartialEq for ObjectBuilder {
             name,
             pin_root_path,
             btf_custom_path,
+            bpf_token_path,
             opts,
         } = self;
 
@@ -142,6 +145,7 @@ impl PartialEq for ObjectBuilder {
             && name == &other.name
             && pin_root_path == &other.pin_root_path
             && btf_custom_path == &other.btf_custom_path
+            && bpf_token_path == &other.bpf_token_path
     }
 }
 
@@ -186,6 +190,22 @@ impl ObjectBuilder {
         self.btf_custom_path = Some(util::path_to_cstring(path)?);
         self.opts_mut().btf_custom_path = self
             .btf_custom_path
+            .as_ref()
+            .map_or(ptr::null(), |p| p.as_ptr());
+        Ok(self)
+    }
+
+    /// Set the `bpf_token_path` to derive a BPF token from.
+    ///
+    /// By default, no path is set and libbpf consults the `LIBBPF_BPF_TOKEN_PATH`
+    /// environment variable, falling back to probing `/sys/fs/bpf`.
+    ///
+    /// Setting `path` to an empty path (`""`) disables automatic BPF token creation
+    /// from `/sys/fs/bpf` and overrides `LIBBPF_BPF_TOKEN_PATH`.
+    pub fn bpf_token_path<T: AsRef<Path>>(&mut self, path: T) -> Result<&mut Self> {
+        self.bpf_token_path = Some(util::path_to_cstring(path)?);
+        self.opts_mut().bpf_token_path = self
+            .bpf_token_path
             .as_ref()
             .map_or(ptr::null(), |p| p.as_ptr());
         Ok(self)

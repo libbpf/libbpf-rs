@@ -173,6 +173,39 @@ fn test_invalid_btf_custom_path() {
     assert!(obj.load().is_err());
 }
 
+#[test]
+fn test_bpf_token_path() {
+    let obj_path = get_test_object_path("runqslower.bpf.o");
+    let mut builder = ObjectBuilder::default();
+    assert!(builder.bpf_token_path("invalid\0path").is_err());
+
+    let mut builder = ObjectBuilder::default();
+    let too_long = "a".repeat(libc::PATH_MAX as usize);
+    builder.bpf_token_path(too_long).unwrap();
+    assert!(builder.open_file(obj_path).is_err());
+}
+
+#[tag(root)]
+#[test]
+fn test_empty_bpf_token_path() {
+    let obj_path = get_test_object_path("runqslower.bpf.o");
+    let mut builder = ObjectBuilder::default();
+    builder.bpf_token_path("").unwrap();
+    assert_ne!(builder, ObjectBuilder::default());
+    let obj = builder.open_file(obj_path).expect("failed to build object");
+    obj.load().expect("failed to load object");
+}
+
+#[tag(root)]
+#[test]
+fn test_invalid_bpf_token_path() {
+    let obj_path = get_test_object_path("runqslower.bpf.o");
+    let mut builder = ObjectBuilder::default();
+    builder.bpf_token_path("/nonexistent/bpffs").unwrap();
+    let obj = builder.open_file(obj_path).expect("failed to build object");
+    assert!(obj.load().is_err());
+}
+
 #[tag(root)]
 #[test]
 fn test_object_maps() {
