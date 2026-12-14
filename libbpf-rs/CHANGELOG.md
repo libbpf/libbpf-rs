@@ -1,7 +1,8 @@
-Unreleased
-----------
+0.28.0
+------
 - Trimmed `Btf`'s `Debug` impl to only print the underlying pointer and
   type count
+- Fixed parsing of `MapFdInfo::memlock` values greater than `u32::MAX`
 - Fixed lifetimes of string and object references returned by various
   map and program methods
 - Added `btf::dump::BtfDump` for emitting C declarations from BTF

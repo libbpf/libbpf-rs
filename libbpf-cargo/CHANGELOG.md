@@ -1,10 +1,10 @@
-Unreleased
-----------
-- Bumped minimum Rust version to `1.89`
+0.28.0
+------
 - Added ability to skip running `rustfmt` on generated skeleton by
   passing empty string to `--rustfmt-path` command line option or
   `SkeletonBuilder::rustfmt()`
 - Updated `libbpf-sys` dependency to `2.0.0`
+- Bumped minimum Rust version to `1.89`
 
 
 0.27.2
