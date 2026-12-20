@@ -1,3 +1,8 @@
+Unreleased
+----------
+- Added `Error::raw_os_error` method
+
+
 0.28.0
 ------
 - Trimmed `Btf`'s `Debug` impl to only print the underlying pointer and
