@@ -139,6 +139,15 @@ impl ErrorImpl {
         }
     }
 
+    fn raw_os_error(&self) -> Option<i32> {
+        match self {
+            Self::Io(error) => error.raw_os_error(),
+            Self::ContextOwned { source, .. } | Self::ContextStatic { source, .. } => {
+                source.deref().raw_os_error()
+            }
+        }
+    }
+
     #[cfg(test)]
     fn is_owned(&self) -> Option<bool> {
         match self {
@@ -379,6 +388,16 @@ impl Error {
     #[inline]
     pub fn kind(&self) -> ErrorKind {
         self.error.kind()
+    }
+
+    /// Retrieve the OS error code (typically `errno`) at the root of the
+    /// error chain, if the error was created from one.
+    ///
+    /// Use it when [`ErrorKind`] is too rough, e.g., several OS error
+    /// codes map to [`ErrorKind::Other`].
+    #[inline]
+    pub fn raw_os_error(&self) -> Option<i32> {
+        self.error.raw_os_error()
     }
 
     /// Layer the provided context on top of this `Error`, creating a
@@ -639,5 +658,22 @@ Caused by:
 
         let err = err.context("inserting key into map");
         assert_eq!(err.kind(), ErrorKind::TooBig);
+    }
+
+    /// Check that the OS error code is reported through context layers.
+    #[test]
+    fn raw_os_error() {
+        let err = Error::from_raw_os_error(libc::EADDRNOTAVAIL);
+        assert_eq!(err.kind(), ErrorKind::Other);
+        assert_eq!(err.raw_os_error(), Some(libc::EADDRNOTAVAIL));
+
+        let err = err.context("failed to attach kprobe");
+        assert_eq!(err.raw_os_error(), Some(libc::EADDRNOTAVAIL));
+
+        let err = err.context("outer context".to_string());
+        assert_eq!(err.raw_os_error(), Some(libc::EADDRNOTAVAIL));
+
+        let err = Error::with_invalid_data("some invalid data");
+        assert_eq!(err.raw_os_error(), None);
     }
 }
