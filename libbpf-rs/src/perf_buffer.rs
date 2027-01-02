@@ -213,8 +213,11 @@ impl PerfBuffer<'_> {
 
     #[doc(alias = "perf_buffer__poll")]
     pub fn poll(&self, timeout: Duration) -> Result<()> {
-        let ret =
-            unsafe { libbpf_sys::perf_buffer__poll(self.ptr.as_ptr(), timeout.as_millis() as i32) };
+        let mut timeout_ms = -1;
+        if timeout != Duration::MAX {
+            timeout_ms = timeout.as_millis() as i32;
+        }
+        let ret = unsafe { libbpf_sys::perf_buffer__poll(self.ptr.as_ptr(), timeout_ms) };
         util::parse_ret(ret)
     }
 
